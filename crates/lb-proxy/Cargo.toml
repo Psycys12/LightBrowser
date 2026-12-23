@@ -1,0 +1,20 @@
+[package]
+name = "lb-proxy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Local filtering HTTP proxy that enforces LightBrowser's blocklists"
+
+[dependencies]
+lb-adblock = { path = "../lb-adblock" }
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+url.workspace = true
+hyper = { version = "1.13", features = ["server", "client", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio", "server", "client-legacy", "http1"] }
+http-body-util = "0.1"
+bytes = "1"
+
+[dev-dependencies]
+tokio = { version = "1.55", features = ["rt-multi-thread", "macros", "net", "io-util", "time"] }

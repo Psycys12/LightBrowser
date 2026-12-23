@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Settings</title>
+<link rel="stylesheet" href="lightbrowser://ui/page.css"></head>
+<body><div class="wrap">
+  <h1>Settings</h1>
+  <p class="sub">Changes take effect straight away.</p>
+
+  <h2>General</h2>
+  <div class="card">
+    <div class="setting">
+      <div class="label">Theme<small>Follow the system, or pick one.</small></div>
+      <select id="theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+    <div class="setting">
+      <div class="label">Search engine<small>Used for anything typed in the address bar that is not a URL.</small></div>
+      <select id="search"></select>
+    </div>
+    <div class="setting">
+      <div class="label">Homepage</div>
+      <input type="text" id="homepage" style="width:280px">
+    </div>
+    <div class="setting">
+      <div class="label">Restore tabs on start</div>
+      <input type="checkbox" id="restore">
+    </div>
+  </div>
+
+  <h2 id="filters">Blocking</h2>
+  <div class="card">
+    <div class="setting">
+      <div class="label">Block ads and trackers<small>Applied at the network layer, before anything is downloaded.</small></div>
+      <input type="checkbox" id="blocking">
+    </div>
+    <div class="setting">
+      <div class="label">Send “Do Not Track”</div>
+      <input type="checkbox" id="dnt">
+    </div>
+  </div>
+
+  <h2>Filter lists</h2>
+  <div class="card" id="lists"></div>
+  <p style="margin-top:12px"><button id="update">Update now</button></p>
+
+  <h2>Custom filters</h2>
+  <div class="card">
+    <div class="setting" style="display:block">
+      <div class="label" style="margin-bottom:8px">
+        One rule per line, uBlock Origin / Adblock Plus syntax
+        <small>For example <code>||ads.example.com^</code> or <code>example.com##.banner</code></small>
+      </div>
+      <textarea id="custom" rows="5" style="width:100%;font:12px ui-monospace,monospace;
+        background:var(--bg);color:var(--text);border:1px solid var(--border);
+        border-radius:7px;padding:8px"></textarea>
+      <p><button id="add-custom">Add rules</button></p>
+    </div>
+  </div>
+
+  <h2>Privacy</h2>
+  <div class="card">
+    <div class="setting">
+      <div class="label">Clear browsing history<small>Cannot be undone.</small></div>
+      <button class="danger" id="clear">Clear</button>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+const send = (m) => { try { window.ipc.postMessage(JSON.stringify(m)); } catch (e) {} };
+const $ = (id) => document.getElementById(id);
+const set = (key, value) => send({ type: 'setSetting', key, value });
+
+window.__lbPage = { dispatch(ev) {
+  if (ev.type === 'settings') {
+    const s = ev.json;
+    $('theme').value = s.theme || 'system';
+    $('homepage').value = s.homepage || '';
+    $('restore').checked = !!s['restore-session'];
+    $('blocking').checked = !!s['blocking-enabled'];
+    $('dnt').checked = !!s['send-do-not-track'];
+
+    const sel = $('search'); sel.textContent = '';
+    (s['search-engines'] || []).forEach((e, i) => {
+      const o = document.createElement('option');
+      o.value = String(i); o.textContent = e.name;
+      sel.appendChild(o);
+    });
+    sel.value = String(s['default-search'] || 0);
+  } else if (ev.type === 'shield') {
+    const box = $('lists'); box.textContent = '';
+    for (const l of ev.lists) {
+      const row = document.createElement('div'); row.className = 'setting';
+      const lab = document.createElement('div'); lab.className = 'label'; lab.textContent = l.title;
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = l.enabled;
+      cb.onchange = () => send({ type: 'setFilterList', id: l.id, enabled: cb.checked });
+      row.append(lab, cb); box.appendChild(row);
+    }
+  }
+}};
+
+$('theme').onchange      = (e) => set('theme', e.target.value);
+$('homepage').onchange   = (e) => set('homepage', e.target.value);
+$('restore').onchange    = (e) => set('restore-session', e.target.checked);
+$('blocking').onchange   = (e) => send({ type: 'setBlocking', enabled: e.target.checked });
+$('dnt').onchange        = (e) => set('send-do-not-track', e.target.checked);
+$('search').onchange     = (e) => set('default-search', Number(e.target.value));
+$('update').onclick      = () => send({ type: 'updateFilterLists', force: true });
+$('add-custom').onclick  = () => {
+  const rules = $('custom').value.trim();
+  if (rules) { send({ type: 'addCustomFilters', rules }); $('custom').value = ''; }
+};
+$('clear').onclick = () => {
+  if (confirm('Delete all browsing history?')) send({ type: 'clearHistory' });
+};
+
+send({ type: 'requestSettings' });
+send({ type: 'requestShieldState' });
+</script></body></html>

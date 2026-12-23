@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>New tab</title>
+<link rel="stylesheet" href="lightbrowser://ui/page.css">
+<style>
+  .hero { text-align: center; padding: 14vh 0 36px; }
+  .mark { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+  .mark span { color: var(--shield); }
+  .stat { display: inline-flex; gap: 8px; align-items: baseline;
+          margin-top: 10px; color: var(--dim); }
+  .stat b { font-size: 20px; color: var(--shield); font-variant-numeric: tabular-nums; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 8px;
+          padding: 14px 8px; border-radius: 10px; color: var(--text); }
+  .tile:hover { background: var(--panel); text-decoration: none; }
+  .tile .dot { width: 34px; height: 34px; border-radius: 10px; background: var(--accent);
+               color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .tile .n { font-size: 12px; max-width: 100%; overflow: hidden;
+             text-overflow: ellipsis; white-space: nowrap; }
+</style></head>
+<body><div class="wrap">
+  <div class="hero">
+    <div class="mark">Light<span>Browser</span></div>
+    <div class="stat"><b id="blocked">0</b> <span>trackers and ads blocked</span></div>
+  </div>
+  <h2>Frequently visited</h2>
+  <div class="tiles" id="tiles"></div>
+  <p class="empty" id="empty" hidden>Pages you visit will show up here.</p>
+</div>
+<script>
+'use strict';
+const send = (m) => { try { window.ipc.postMessage(JSON.stringify(m)); } catch (e) {} };
+window.__lbPage = { dispatch(ev) {
+  if (ev.type === 'history') {
+    const tiles = document.getElementById('tiles');
+    tiles.textContent = '';
+    const items = ev.items.slice(0, 12);
+    document.getElementById('empty').hidden = items.length > 0;
+    for (const it of items) {
+      let host = ''; try { host = new URL(it.url).host.replace(/^www\./, ''); } catch (e) {}
+      const a = document.createElement('a');
+      a.className = 'tile'; a.href = it.url; a.title = it.title || host;
+      const d = document.createElement('div');
+      d.className = 'dot'; d.textContent = (host[0] || '?').toUpperCase();
+      const n = document.createElement('div');
+      n.className = 'n'; n.textContent = it.title || host;
+      a.append(d, n); tiles.appendChild(a);
+    }
+  } else if (ev.type === 'shield') {
+    document.getElementById('blocked').textContent = ev.totalBlocked.toLocaleString();
+  }
+}};
+send({ type: 'requestHistory' });
+send({ type: 'requestShieldState' });
+</script></body></html>

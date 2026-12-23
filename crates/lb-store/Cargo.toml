@@ -1,0 +1,16 @@
+[package]
+name = "lb-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Profile storage for LightBrowser: settings, history, bookmarks, downloads"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+directories.workspace = true
+url.workspace = true
+rusqlite = { version = "0.44", features = ["bundled"] }
+parking_lot = "0.12"

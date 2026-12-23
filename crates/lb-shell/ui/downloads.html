@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Downloads</title>
+<link rel="stylesheet" href="lightbrowser://ui/page.css"></head>
+<body><div class="wrap">
+  <h1>Downloads</h1>
+  <p class="sub">Files saved from this browser.</p>
+  <div class="card" id="list"></div>
+  <p class="empty" id="empty" hidden>No downloads yet.</p>
+</div>
+<script>
+'use strict';
+const send = (m) => { try { window.ipc.postMessage(JSON.stringify(m)); } catch (e) {} };
+const size = (n) => {
+  if (!n) return '';
+  const u = ['B', 'KB', 'MB', 'GB']; let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return n.toFixed(i ? 1 : 0) + ' ' + u[i];
+};
+window.__lbPage = { dispatch(ev) {
+  if (ev.type !== 'downloads') return;
+  const list = document.getElementById('list');
+  list.textContent = '';
+  document.getElementById('empty').hidden = ev.items.length > 0;
+  for (const it of ev.items) {
+    const row = document.createElement('div'); row.className = 'row';
+    const g = document.createElement('div'); g.className = 'grow';
+    const t = document.createElement('span'); t.className = 't';
+    t.textContent = it.path.split(/[\\/]/).pop();
+    const u = document.createElement('span'); u.className = 'u';
+    u.textContent = it.state + (it.total ? ' · ' + size(it.bytes) + ' of ' + size(it.total) : '')
+                    + ' · ' + it.url;
+    g.append(t, u);
+    row.append(g); list.appendChild(row);
+  }
+}};
+send({ type: 'openDownloads' });
+</script></body></html>

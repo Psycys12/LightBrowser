@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Bookmarks</title>
+<link rel="stylesheet" href="lightbrowser://ui/page.css"></head>
+<body><div class="wrap">
+  <h1>Bookmarks</h1>
+  <p class="sub">Press Ctrl&nbsp;+&nbsp;D on any page to add it here.</p>
+  <div class="card" id="list"></div>
+  <p class="empty" id="empty" hidden>No bookmarks yet.</p>
+</div>
+<script>
+'use strict';
+const send = (m) => { try { window.ipc.postMessage(JSON.stringify(m)); } catch (e) {} };
+window.__lbPage = { dispatch(ev) {
+  if (ev.type !== 'bookmarks') return;
+  const list = document.getElementById('list');
+  list.textContent = '';
+  document.getElementById('empty').hidden = ev.items.length > 0;
+  for (const it of ev.items) {
+    const row = document.createElement('div'); row.className = 'row';
+    const g = document.createElement('a'); g.className = 'grow'; g.href = it.url;
+    const t = document.createElement('span'); t.className = 't'; t.textContent = it.title || it.url;
+    const u = document.createElement('span'); u.className = 'u'; u.textContent = it.url;
+    g.append(t, u);
+    const x = document.createElement('button'); x.className = 'ghost'; x.textContent = 'Remove';
+    x.onclick = () => { send({ type: 'removeBookmark', url: it.url }); row.remove(); };
+    row.append(g, x); list.appendChild(row);
+  }
+}};
+send({ type: 'requestBookmarks' });
+</script></body></html>

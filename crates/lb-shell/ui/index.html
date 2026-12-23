@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LightBrowser</title>
+<link rel="stylesheet" href="lightbrowser://ui/chrome.css">
+</head>
+<body>
+  <!-- Tab strip -->
+  <div class="strip" id="strip">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Open tabs"></div>
+    <button class="icon newtab" id="newtab" title="New tab (Ctrl+T)" aria-label="New tab">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>
+    </button>
+    <div class="drag-space"></div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="nav">
+      <button class="icon" id="back" title="Back (Alt+Left)" aria-label="Back" disabled>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>
+      </button>
+      <button class="icon" id="forward" title="Forward (Alt+Right)" aria-label="Forward" disabled>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+      </button>
+      <button class="icon" id="reload" title="Reload (Ctrl+R)" aria-label="Reload">
+        <svg viewBox="0 0 16 16" aria-hidden="true" class="ico-reload"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2v3h-3"/></svg>
+        <svg viewBox="0 0 16 16" aria-hidden="true" class="ico-stop"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
+      <button class="icon" id="home" title="Home (Alt+Home)" aria-label="Home">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 7.5L8 3l5.5 4.5V13h-11z"/></svg>
+      </button>
+    </div>
+
+    <div class="omnibox" id="omniwrap">
+      <span class="scheme" id="scheme" aria-hidden="true"></span>
+      <input id="omnibox" type="text" spellcheck="false" autocomplete="off"
+             placeholder="Search or enter address" aria-label="Address and search bar"
+             aria-autocomplete="list" aria-controls="suggest" role="combobox" aria-expanded="false">
+      <button class="icon inline" id="bookmark" title="Bookmark this page (Ctrl+D)" aria-label="Bookmark this page">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.6l1.7 3.4 3.8.6-2.7 2.7.6 3.8L8 11.3l-3.4 1.8.6-3.8L2.5 6.6l3.8-.6z"/></svg>
+      </button>
+      <ul class="suggest" id="suggest" role="listbox" hidden></ul>
+    </div>
+
+    <div class="actions">
+      <button class="icon shield" id="shield" title="Blocking" aria-label="Blocking" aria-expanded="false">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l5 2v4c0 3-2.2 5.3-5 6-2.8-.7-5-3-5-6V4z"/></svg>
+        <span class="badge" id="shield-count" hidden>0</span>
+      </button>
+      <button class="icon" id="menu" title="Menu" aria-label="Menu" aria-expanded="false">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Shield panel -->
+  <div class="panel shield-panel" id="shield-panel" hidden role="dialog" aria-label="Blocking for this site">
+    <div class="panel-head">
+      <strong id="shield-host">this site</strong>
+      <label class="switch">
+        <input type="checkbox" id="site-toggle" checked>
+        <span></span>
+      </label>
+    </div>
+    <dl class="counts">
+      <div><dt>On this page</dt><dd id="count-page">0</dd></div>
+      <div><dt>Since start</dt><dd id="count-total">0</dd></div>
+    </dl>
+    <div class="panel-row">
+      <label class="check"><input type="checkbox" id="global-toggle" checked> Blocking enabled everywhere</label>
+    </div>
+    <div class="panel-foot">
+      <button class="link" id="update-lists">Update filter lists</button>
+      <button class="link" id="open-filter-settings">Filter settings</button>
+    </div>
+  </div>
+
+  <!-- Menu -->
+  <div class="panel menu-panel" id="menu-panel" hidden role="menu" aria-label="Main menu">
+    <button role="menuitem" data-act="newTab">New tab<kbd>Ctrl T</kbd></button>
+    <button role="menuitem" data-act="newWindow">New window<kbd>Ctrl N</kbd></button>
+    <button role="menuitem" data-act="newPrivate">New private window<kbd>Ctrl ⇧ N</kbd></button>
+    <hr>
+    <div class="zoom-row" role="group" aria-label="Zoom">
+      <span>Zoom</span>
+      <button data-act="zoomOut" aria-label="Zoom out">−</button>
+      <output id="zoom-level">100%</output>
+      <button data-act="zoomIn" aria-label="Zoom in">+</button>
+    </div>
+    <hr>
+    <button role="menuitem" data-act="bookmarks">Bookmarks<kbd>Ctrl ⇧ O</kbd></button>
+    <button role="menuitem" data-act="history">History<kbd>Ctrl H</kbd></button>
+    <button role="menuitem" data-act="downloads">Downloads<kbd>Ctrl J</kbd></button>
+    <hr>
+    <button role="menuitem" data-act="print">Print<kbd>Ctrl P</kbd></button>
+    <button role="menuitem" data-act="devtools">Developer tools<kbd>F12</kbd></button>
+    <button role="menuitem" data-act="settings">Settings</button>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="lightbrowser://ui/chrome.js"></script>
+</body>
+</html>
