@@ -14,4 +14,6 @@ tracing.workspace = true
 url.workspace = true
 
 parking_lot = "0.12"
-reqwest = { version = "0.13", default-features = false, features = ["rustls", "webpki-roots", "http2", "charset", "blocking", "gzip", "brotli"] }
+# native-tls uses the OS trust store (schannel / Security.framework / OpenSSL),
+# which is what a browser should honour, and avoids vendoring a crypto library.
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "http2", "charset", "blocking", "gzip", "brotli"] }

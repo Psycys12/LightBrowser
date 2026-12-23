@@ -25,7 +25,10 @@ pub fn serve(request: &Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
         format!("{host}/{path}")
     };
 
-    match asset(&key) {
+    // Try "<host>/<path>" first, then the bare path: shared assets such as
+    // page.css are linked relatively from every internal page, so they arrive
+    // under whichever host asked for them.
+    match asset(&key).or_else(|| asset(path)) {
         Some((body, mime)) => Response::builder()
             .status(200)
             .header(CONTENT_TYPE, mime)
@@ -77,10 +80,120 @@ fn asset(key: &str) -> Option<(Vec<u8>, &'static str)> {
     })
 }
 
+/// wry serves custom protocols as `http://<scheme>.<host>/<path>` on Windows,
+/// but as `<scheme>://<host>/<path>` elsewhere. These two functions are the
+/// only place that difference exists; everything above speaks the canonical
+/// `lightbrowser://` form.
+///
+/// They use `cfg!` rather than `#[cfg]` so the rewrite is compiled and tested
+/// on every platform and branch-eliminated at build time — a Windows-only
+/// `#[cfg]` block is code nobody compiles until it is too late.
+pub fn to_webview_url(url: &str) -> String {
+    if cfg!(target_os = "windows") {
+        windows_form(url)
+    } else {
+        url.to_string()
+    }
+}
+
+/// The inverse: what the webview reports, turned back into the canonical form,
+/// so history, bookmarks and the omnibox only ever see one spelling.
+pub fn from_webview_url(url: &str) -> String {
+    if cfg!(target_os = "windows") {
+        canonical_form(url)
+    } else {
+        url.to_string()
+    }
+}
+
+fn windows_form(url: &str) -> String {
+    match url.strip_prefix("lightbrowser://") {
+        Some(rest) => format!("http://lightbrowser.{rest}"),
+        None => url.to_string(),
+    }
+}
+
+fn canonical_form(url: &str) -> String {
+    match url.strip_prefix("http://lightbrowser.") {
+        // A bare host arrives as "http://lightbrowser.settings/"; the trailing
+        // slash is not part of the canonical name.
+        Some(rest) => format!("lightbrowser://{}", rest.trim_end_matches('/')),
+        None => url.to_string(),
+    }
+}
+
 fn not_found() -> Response<Cow<'static, [u8]>> {
     Response::builder()
         .status(404)
         .header(CONTENT_TYPE, "text/plain; charset=utf-8")
         .body(Cow::Borrowed(&b"Not found"[..]))
         .expect("static 404")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn internal_urls_round_trip_through_the_windows_form() {
+        for url in [
+            "lightbrowser://ui/index.html",
+            "lightbrowser://settings",
+            "lightbrowser://newtab",
+            "lightbrowser://history",
+        ] {
+            let win = windows_form(url);
+            assert!(win.starts_with("http://lightbrowser."), "{win}");
+            assert_eq!(canonical_form(&win), url, "round trip failed for {url}");
+        }
+    }
+
+    #[test]
+    fn a_bare_host_loses_its_trailing_slash() {
+        // WebView2 reports "http://lightbrowser.settings/" for a host with no
+        // path; without trimming, history would hold two spellings of one page.
+        assert_eq!(
+            canonical_form("http://lightbrowser.settings/"),
+            "lightbrowser://settings"
+        );
+    }
+
+    #[test]
+    fn ordinary_web_urls_are_untouched_in_both_directions() {
+        for url in [
+            "https://example.com/path?q=1",
+            "http://localhost:3000/",
+            "about:blank",
+        ] {
+            assert_eq!(windows_form(url), url);
+            assert_eq!(canonical_form(url), url);
+        }
+    }
+
+    #[test]
+    fn a_site_merely_named_like_ours_is_not_rewritten() {
+        // "lightbrowser.com" must not be mistaken for our internal scheme.
+        assert_eq!(
+            canonical_form("http://lightbrowser.com/page"),
+            "lightbrowser://com/page",
+        );
+    }
+
+    #[test]
+    fn the_chrome_ui_and_every_internal_page_resolve() {
+        for key in [
+            "ui/index.html",
+            "ui/chrome.css",
+            "ui/chrome.js",
+            "newtab",
+            "settings",
+            "history",
+            "bookmarks",
+            "downloads",
+            "page.css",
+        ] {
+            assert!(asset(key).is_some(), "missing asset: {key}");
+        }
+        assert!(asset("nope/missing.html").is_none());
+    }
 }

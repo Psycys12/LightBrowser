@@ -180,7 +180,7 @@ impl App {
     /// never makes network requests — its CSP forbids them).
     fn build_chrome(window: &Window, proxy: EventLoopProxy<UserEvent>) -> Result<WebView> {
         let webview = WebViewBuilder::new()
-            .with_url("lightbrowser://ui/index.html")
+            .with_url(protocol::to_webview_url("lightbrowser://ui/index.html"))
             .with_transparent(false)
             .with_devtools(cfg!(debug_assertions))
             .with_hotkeys_zoom(false)
@@ -220,7 +220,7 @@ impl App {
         let dnt = self.profile.settings.send_do_not_track;
 
         let mut builder = WebViewBuilder::new()
-            .with_url(url)
+            .with_url(protocol::to_webview_url(url))
             .with_devtools(true)
             .with_incognito(self.private)
             .with_hotkeys_zoom(true)
@@ -233,7 +233,10 @@ impl App {
                 dispatch_ipc(&proxy, Source::Tab(id), req.body());
             })
             .with_navigation_handler(move |url| {
-                let _ = proxy_nav.send_event(UserEvent::Navigating { tab: id, url });
+                let _ = proxy_nav.send_event(UserEvent::Navigating {
+                    tab: id,
+                    url: protocol::from_webview_url(&url),
+                });
                 true
             })
             .with_document_title_changed_handler(move |title| {
@@ -243,7 +246,7 @@ impl App {
                 let _ = proxy_load.send_event(UserEvent::PageLoad {
                     tab: id,
                     started: matches!(event, PageLoadEvent::Started),
-                    url,
+                    url: protocol::from_webview_url(&url),
                 });
             })
             .with_new_window_req_handler(move |url, _features| {
@@ -251,7 +254,7 @@ impl App {
                 // that is what people expect from a tabbed browser, and it keeps
                 // popups inside the same blocking and session context.
                 let _ = proxy_new.send_event(UserEvent::OpenInNewTab {
-                    url,
+                    url: protocol::from_webview_url(&url),
                     background: false,
                 });
                 wry::NewWindowResponse::Deny
@@ -769,7 +772,7 @@ impl App {
                 let url = omnibox::resolve(&input, &self.profile.settings);
                 match self.active_tab() {
                     Some(tab) => {
-                        let _ = tab.webview.load_url(&url);
+                        let _ = tab.webview.load_url(&protocol::to_webview_url(&url));
                     }
                     None => {
                         self.open_tab(&url, false)?;
@@ -791,7 +794,7 @@ impl App {
                     if hard {
                         // Re-request the document itself rather than replaying
                         // from cache.
-                        let url = tab.url.clone();
+                        let url = protocol::to_webview_url(&tab.url);
                         let _ = tab.webview.load_url(&url);
                     } else {
                         let _ = tab.webview.reload();
@@ -804,7 +807,7 @@ impl App {
                 }
             }
             M::Home => {
-                let home = self.profile.settings.homepage.clone();
+                let home = protocol::to_webview_url(&self.profile.settings.homepage);
                 if let Some(tab) = self.active_tab() {
                     let _ = tab.webview.load_url(&home);
                 }

@@ -14,7 +14,7 @@ That choice is deliberate. A rendering engine written from scratch (HTML
 parsing, CSS cascade, layout, a JavaScript VM) is a decade of work before the
 first real site renders correctly; Servo has been at it since 2012. Using the
 system engine means **full modern web compatibility on day one**, a binary
-12 MB instead of 200 MB, and no bundled copy of Chromium to update. The
+8.5 MB instead of 200 MB, and no bundled copy of Chromium to update. The
 engine sits behind one boundary (`crates/lb-shell/src/app.rs`), so swapping in
 Servo later is a change to one crate, not a rewrite.
 
@@ -65,13 +65,35 @@ cargo build --release
 
 ### Windows
 
-Needs the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
-(already present on Windows 10 1803+ and all of Windows 11).
+Needs two things:
+
+1. [Rust](https://rustup.rs) — the `x86_64-pc-windows-msvc` default toolchain.
+2. **C build tools**, for the bundled SQLite: either
+   [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
+   with the "Desktop development with C++" workload, or
+   `winget install Microsoft.VisualStudio.2022.BuildTools`.
+
+The [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
+is already on Windows 10 1803+ and all of Windows 11.
 
 ```powershell
+git clone <this repo>; cd LightBrowser
 cargo build --release
 .\target\release\lightbrowser.exe
 ```
+
+#### Cross-compiling from Linux
+
+Possible but not the easy path: SQLite needs a C compiler targeting Windows.
+
+```sh
+sudo apt install mingw-w64
+rustup target add x86_64-pc-windows-gnu
+cargo build --release --target x86_64-pc-windows-gnu
+```
+
+The GNU target is less exercised than MSVC for WebView2; building on Windows
+itself, or letting the `windows-latest` CI job do it, is more reliable.
 
 ### macOS
 
